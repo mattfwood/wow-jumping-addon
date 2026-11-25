@@ -29,7 +29,7 @@ end
 
 local function UpdateCombo(self)
     if ns.IsComboActive() and ns.GetLevel("rhythm") > 0 then
-        local stacks = math.min(ns.combo - 1, ns.COMBO_MAX_STACKS)
+        local stacks = math.min(ns.combo - 1, ns.GetMaxStacks())
         local bonus = stacks * ns.GetEffect("rhythm")
         display.combo:SetText(string.format("Combo x%d  |cff40ff40+%s|r",
             ns.combo, ns.FormatPercent(bonus)))
@@ -62,10 +62,19 @@ local function ShowTooltip(self)
     GameTooltip:AddDoubleLine("Coins per jump", ns.FormatNumber(ns.GetEffect("springBoots")), 1, 1, 1, 1, 1, 1)
     if ns.GetLevel("rhythm") > 0 then
         GameTooltip:AddDoubleLine("Max combo bonus",
-            "+" .. ns.FormatPercent(ns.COMBO_MAX_STACKS * ns.GetEffect("rhythm")), 1, 1, 1, 1, 1, 1)
+            "+" .. ns.FormatPercent(ns.GetMaxStacks() * ns.GetEffect("rhythm")), 1, 1, 1, 1, 1, 1)
+    end
+    if ns.GetLevel("momentum") > 0 then
+        GameTooltip:AddDoubleLine("Max combo stacks", ns.GetMaxStacks(), 1, 1, 1, 1, 1, 1)
     end
     if ns.GetLevel("luckyLanding") > 0 then
         GameTooltip:AddDoubleLine("Crit chance", ns.FormatPercent(ns.GetEffect("luckyLanding")), 1, 1, 1, 1, 1, 1)
+    end
+    if ns.GetLevel("heavyLanding") > 0 then
+        GameTooltip:AddDoubleLine("Crit payout", ns.GetCritMultiplier() .. "x", 1, 1, 1, 1, 1, 1)
+    end
+    if ns.GetLevel("comboCashout") > 0 then
+        GameTooltip:AddDoubleLine("Combo cashout", "+" .. ns.FormatPercent(ns.GetEffect("comboCashout")), 1, 1, 1, 1, 1, 1)
     end
     GameTooltip:AddLine(" ")
     GameTooltip:AddDoubleLine("Lifetime jumps", ns.FormatNumber(db.totalJumps), 0.8, 0.8, 0.8, 0.8, 0.8, 0.8)

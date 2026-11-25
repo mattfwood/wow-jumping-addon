@@ -61,7 +61,7 @@ local function CreateBanner()
     return f
 end
 
-function ns.AnnounceComboDrop(combo, coins, isNewBest)
+function ns.AnnounceComboDrop(combo, coins, isNewBest, cashout)
     local tier = ns.GetComboTier(combo)
     if not tier then return end
 
@@ -70,6 +70,9 @@ function ns.AnnounceComboDrop(combo, coins, isNewBest)
     banner.title:SetTextColor(tier.r, tier.g, tier.b)
 
     local subtitle = "+" .. ns.FormatNumber(coins) .. " coins in the chain"
+    if cashout and cashout > 0 then
+        subtitle = subtitle .. "  |cffffd100+" .. ns.FormatNumber(cashout) .. " cashout!|r"
+    end
     if isNewBest then
         subtitle = subtitle .. "  |cff40ff40NEW BEST!|r"
     end
@@ -82,12 +85,13 @@ function ns.AnnounceComboDrop(combo, coins, isNewBest)
     if SOUNDKIT and SOUNDKIT.RAID_WARNING then
         PlaySound(SOUNDKIT.RAID_WARNING)
     end
-    ns.Print(string.format("%dx combo dropped: +%s coins%s.", combo,
-        ns.FormatNumber(coins), isNewBest and " (new best!)" or ""))
+    local cashoutText = (cashout and cashout > 0) and (", +" .. ns.FormatNumber(cashout) .. " cashout") or ""
+    ns.Print(string.format("%dx combo dropped: +%s coins%s%s.", combo,
+        ns.FormatNumber(coins), cashoutText, isNewBest and " (new best!)" or ""))
 end
 
-ns.On("COMBO_ENDED", function(combo, coins, isNewBest)
+ns.On("COMBO_ENDED", function(combo, coins, isNewBest, cashout)
     -- Combos are only visible once Rhythm is bought, so only announce then.
     if combo < ns.COMBO_ANNOUNCE_MIN or ns.GetLevel("rhythm") == 0 then return end
-    ns.AnnounceComboDrop(combo, coins, isNewBest)
+    ns.AnnounceComboDrop(combo, coins, isNewBest, cashout)
 end)

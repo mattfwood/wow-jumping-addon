@@ -20,8 +20,9 @@ Balance is checked by `tools/sim.lua` (in CI), which simulates a player who jump
 - **Minutes 0–10:** a purchase every 20–90s (median).
 - **Minutes 10–30:** every 45–180s.
 - **Minutes 30–60:** every 90–360s.
+- **Minutes 60–120:** every 120–600s.
 
-After about an hour, progress flattens on purpose. Phase 2 content and Phase 4 prestige are what keep it moving.
+The simulator also checks a casual (2.5s, combos of 6) and a skilled player (1.1s, combos of 40) by hand. Progress slows over time on purpose: Phase 2 content and Phase 4 prestige are what keep it moving.
 
 ## Phase 1: First upgrades (done)
 
@@ -39,6 +40,7 @@ Also shipped in Phase 1:
 - **Combo drop announcement:** a banner when a combo of 20+ ends (gold, EPIC at 50+, LEGENDARY at 100+).
 - **Reset progress** button in the shop, behind a confirmation.
 - **Dev tools:** `/jc debug` commands, TESTING.md, the balance simulator (`tools/sim.lua`) and the pacing targets above.
+- **Shop expansion (#14):** Momentum, Heavy Landing and Combo Cashout, unlocked by lifetime coins (5K, 10K, 50K). Momentum and Combo Cashout reward long combos; Heavy Landing pairs with Lucky Landing.
 
 ## Phase 2: Jumping around the world
 

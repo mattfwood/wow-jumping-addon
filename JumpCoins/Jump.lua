@@ -61,10 +61,17 @@ end
 -- Combo state
 -------------------------------------------------------------------------------
 
--- Fires COMBO_ENDED(combo, coins, isNewBest) once for a chain of 2+ jumps.
+-- Ends the open chain of 2+ jumps: pays Combo Cashout if it applies, then
+-- fires COMBO_ENDED(combo, coins, isNewBest, cashout) once.
 local function EndCombo()
     comboOpen = false
-    ns.Fire("COMBO_ENDED", ns.combo, comboCoins, ns.combo > comboStartBest)
+    local cashout = ns.CalculateCashout(ns.combo, comboCoins)
+    if cashout > 0 then
+        ns.db.coins = ns.db.coins + cashout
+        ns.db.lifetimeCoins = ns.db.lifetimeCoins + cashout
+    end
+    ns.Fire("COMBO_ENDED", ns.combo, comboCoins, ns.combo > comboStartBest, cashout)
+    if cashout > 0 then ns.Fire("COINS_CHANGED") end
 end
 
 function ns.CheckComboEnded(now)
@@ -115,10 +122,10 @@ end
 -- `combo` is the chain length including this jump; `isCrit` is the roll.
 function ns.CalculateJump(combo, isCrit)
     local base = ns.GetEffect("springBoots")
-    local stacks = math.min(combo - 1, ns.COMBO_MAX_STACKS)
+    local stacks = math.min(combo - 1, ns.GetMaxStacks())
     local mult = 1 + stacks * ns.GetEffect("rhythm")
     if isCrit then
-        mult = mult * ns.CRIT_MULTIPLIER
+        mult = mult * ns.GetCritMultiplier()
     end
     return base * mult
 end
