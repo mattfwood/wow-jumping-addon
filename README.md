@@ -90,6 +90,23 @@ luajit tools/sim.lua
 
 CI runs all three on every pull request, and they must pass before merging.
 
+## Releasing
+
+Pushing a version tag packages the addon and uploads it to CurseForge and GitHub Releases. The version shown in game comes from the tag, so there's no number to edit. An unpackaged checkout shows `@project-version@` instead, which is harmless.
+
+1. Merge everything you want in the release and check that `main` passes CI.
+2. Tag the latest `main` and push the tag:
+
+```bash
+git fetch origin && git tag -a v0.3.0 -m "v0.3.0" origin/main && git push origin v0.3.0
+```
+
+3. Watch the **Release** workflow in the Actions tab.
+
+Put `alpha` or `beta` in the tag (`v0.3.0-beta1`) to mark it as a test release. CurseForge's supported game versions come from `## Interface` in `JumpCoins.toc`, so list only versions someone has tested.
+
+This needs the CurseForge project ID in `JumpCoins.toc` (`## X-Curse-Project-ID`) and a [CurseForge API token](https://authors.curseforge.com/#/settings/api-tokens) saved as the `CF_API_KEY` repository secret. `.pkgmeta` controls what goes in the zip.
+
 ## Contributing
 
 `main` is protected: work on a branch and open a pull request. Project rules for people and Claude alike are in [CLAUDE.md](CLAUDE.md). Work is tracked in [GitHub issues](https://github.com/mattfwood/wow-jumping-addon/issues): assign yourself before you start. [TESTING.md](TESTING.md) has the in-game checklist and `/jc debug` commands for testing quickly.
