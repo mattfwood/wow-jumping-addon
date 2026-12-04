@@ -1,8 +1,8 @@
-## Interface: 16001, 11507, 20504, 30404, 40402, 50500, 110205
+## Interface: 16001
 ## Title: Jump Coins
 ## Notes: Earn a coin every time you jump, then spend coins on upgrades.
 ## Author: mwood
-## Version: 0.2.0
+## Version: @project-version@
 ## SavedVariablesPerCharacter: JumpCoinsDB
 
 Core.lua

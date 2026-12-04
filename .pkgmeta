@@ -1,0 +1,15 @@
+package-as: JumpCoins
+
+# The packager copies the whole repo into JumpCoins/. Move the real addon folder
+# up a level so the TOC sits directly inside the zip's JumpCoins/ folder.
+move-folders:
+  JumpCoins/JumpCoins: JumpCoins
+
+# Files starting with a dot are always left out.
+ignore:
+  - CLAUDE.md
+  - README.md
+  - ROADMAP.md
+  - TESTING.md
+  - tests
+  - tools
