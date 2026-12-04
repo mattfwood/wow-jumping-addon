@@ -2,7 +2,7 @@
 
 local _, ns = ...
 
-local HELP = "Commands: /jc [toggle|show|hide|shop|lock|count|resetpos|reset]"
+local HELP = "Commands: /jc [toggle|show|hide|shop|top|share|lock|count|resetpos|reset]"
 
 SLASH_JUMPCOINS1 = "/jc"
 SLASH_JUMPCOINS2 = "/jumpcoins"
@@ -22,6 +22,12 @@ SlashCmdList.JUMPCOINS = function(input)
         display:Hide()
     elseif cmd == "shop" then
         ns.ToggleShop()
+    elseif cmd == "top" then
+        ns.ToggleLeaderboard()
+    elseif cmd == "share" then
+        ns.SetSharingScores(not ns.IsSharingScores())
+        ns.Print(ns.IsSharingScores() and "Sharing scores with friends and guild."
+            or "Score sharing is off. Scores you already shared fade from other boards within 30 days.")
     elseif cmd == "lock" then
         db.frame.locked = not db.frame.locked
         ns.Print(db.frame.locked and "Frame locked." or "Frame unlocked.")

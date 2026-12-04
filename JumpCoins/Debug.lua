@@ -13,6 +13,8 @@ local HELP = {
     "/jc debug jump [n]  - simulate n chained jumps (default 1)",
     "/jc debug crit  - simulate one guaranteed crit jump",
     "/jc debug status  - print coins and upgrade levels",
+    "/jc debug scores  - add sample rivals to the leaderboard until /reload",
+    "/jc debug sync  - share scores with friends and guild now",
 }
 
 local function DebugPrint(msg)
@@ -37,12 +39,14 @@ local function UpgradeIds()
 end
 
 local function SetCoins(n)
+    ns.Fire("DEBUG_PROGRESS")
     ns.db.coins = math.max(0, n)
     ns.Fire("COINS_CHANGED")
 end
 
 -- Simulates `count` jumps ending now, spaced closely enough to chain a combo.
 function ns.SimulateJumps(count, roll)
+    ns.Fire("DEBUG_PROGRESS")
     ns.ResetJumpState()
     local now = GetTime()
     local total = 0
@@ -75,6 +79,7 @@ end
 function COMMANDS.lifetime(arg)
     local n = tonumber(arg)
     if not n then return DebugPrint("Usage: /jc debug lifetime <n>") end
+    ns.Fire("DEBUG_PROGRESS")
     ns.db.lifetimeCoins = math.max(0, n)
     ns.Fire("COINS_CHANGED") -- also re-checks unlocks
     DebugPrint("Lifetime coins set to " .. ns.FormatNumber(ns.db.lifetimeCoins) .. ".")
@@ -89,6 +94,7 @@ function COMMANDS.level(arg)
     end
     level = math.max(0, level)
     if def.maxLevel then level = math.min(level, def.maxLevel) end
+    ns.Fire("DEBUG_PROGRESS")
     ns.db.upgrades[def.id] = level
     ns.Fire("UPGRADE_BOUGHT", def.id)
     DebugPrint(string.format("%s set to level %d (%s).", def.name, level,
@@ -117,6 +123,16 @@ function COMMANDS.status()
         DebugPrint(string.format("  %s (%s): level %d, %s", def.name, def.id, level,
             def.formatEffect(def.effect(level))))
     end
+end
+
+function COMMANDS.scores()
+    ns.AddFakeScores()
+    DebugPrint("Added sample rivals. They're never shared, and /reload removes them.")
+end
+
+function COMMANDS.sync()
+    local friends, inGuild = ns.SyncScores(true)
+    DebugPrint(string.format("Sharing scores with %d online friends%s.", friends, inGuild and " and your guild" or ""))
 end
 
 function ns.HandleDebug(input)

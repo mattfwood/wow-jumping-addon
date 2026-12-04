@@ -25,6 +25,27 @@ StaticPopupDialogs = {}
 shownPopups = {}
 function StaticPopup_Show(name) table.insert(shownPopups, name) end
 
+-- Addon messages: sent ones land in `sent`, timers wait in `timers`.
+serverTime = 1800000000
+function GetServerTime() return serverTime end
+function GetNormalizedRealmName() return "Testrealm" end
+function UnitName() return "Jumper" end
+function IsInGuild() return true end
+WOW_PROJECT_ID = 1
+timers, sent, friends = {}, {}, {}
+C_Timer = { After = function(_, fn) table.insert(timers, fn) end }
+C_ChatInfo = {
+    RegisterAddonMessagePrefix = function() end,
+    InChatMessagingLockdown = function() return false end,
+    SendAddonMessage = function(_, text, channel) table.insert(sent, { to = channel, text = text }) end,
+}
+function BNGetNumFriends() return #friends, #friends end
+C_BattleNet = {
+    GetFriendNumGameAccounts = function() return 1 end,
+    GetFriendGameAccountInfo = function(i) return friends[i] end,
+    SendGameData = function(id, _, text) table.insert(sent, { to = id, text = text }) end,
+}
+
 local printed = {}
 function print(msg) table.insert(printed, msg) end
 
@@ -82,9 +103,11 @@ for line in io.lines(ADDON_DIR .. "JumpCoins.toc") do
     if line:match("%.lua$") then table.insert(tocFiles, line) end
 end
 
-local function LoadAddon(savedVars)
+local function LoadAddon(savedVars, savedScores)
     ns = {}
     JumpCoinsDB = savedVars
+    JumpCoinsScoresDB = savedScores
+    timers, sent, friends = {}, {}, {}
     for k in pairs(frames) do _G[k] = nil end
     frames = {}
     GameTooltip = NewMock("GameTooltip")
@@ -768,6 +791,130 @@ test("shop shows locked upgrades greyed out with their goal", function()
     SlashCmdList.JUMPCOINS("debug lifetime " .. def("momentum").unlockAt)
     eq(row.buy.text, ns.FormatNumber(ns.GetCost("momentum")), "shows price once unlocked")
     eq(row.buy.enabled, true, "buyable")
+end)
+
+-------------------------------------------------------------------------------
+-- Leaderboard
+-------------------------------------------------------------------------------
+
+local function score(key, coins, at) return string.format("1;%s,%d,%d", key, coins, at or serverTime) end
+local function ranks()
+    local out = {}
+    for _, e in ipairs(ns.GetRanking()) do table.insert(out, e.key .. "=" .. e.coins) end
+    return table.concat(out, " ")
+end
+-- Runs queued sends. Stops after n timers because the sync loop repeats forever.
+local function runTimers(n)
+    for _ = 1, n do
+        local fn = table.remove(timers, 1)
+        if fn then fn() end
+    end
+end
+local function friend(id, project)
+    return { gameAccountID = id, isOnline = true, clientProgram = "WoW", wowProjectID = project or WOW_PROJECT_ID }
+end
+
+test("ranking uses lifetime coins, so spending doesn't lower it", function()
+    LoadAddon({ version = 2, coins = 5, lifetimeCoins = 300.7 })
+    ns.ReceiveScores(score("Ann-Testrealm", 500) .. ";Bob-Other,100," .. serverTime)
+    eq(ranks(), "Ann-Testrealm=500 Jumper-Testrealm=300 Bob-Other=100")
+end)
+
+test("newer scores replace older ones, and your own can't be overwritten", function()
+    LoadAddon({ version = 2, lifetimeCoins = 10 })
+    ns.ReceiveScores(score("Ann-Testrealm", 500, serverTime - 10))
+    ns.ReceiveScores(score("Ann-Testrealm", 900, serverTime - 20))
+    eq(ranks(), "Ann-Testrealm=500 Jumper-Testrealm=10", "older ignored")
+    ns.ReceiveScores(score("Ann-Testrealm", 20, serverTime))
+    ns.ReceiveScores(score("Jumper-Testrealm", 9999, serverTime + 60))
+    eq(ranks(), "Ann-Testrealm=20 Jumper-Testrealm=10", "newer wins, own kept")
+end)
+
+test("bad, expired, future and unknown-version messages are ignored", function()
+    LoadAddon({ version = 2, lifetimeCoins = 10 })
+    for _, text in ipairs({ "", "junk", "2;Ann-Testrealm,5," .. serverTime, "1;NoRealm,5," .. serverTime,
+        "1;A|cffff0000nn-Testrealm,5," .. serverTime, "1;Ann-Testrealm,-5," .. serverTime,
+        "1;Ann-Testrealm,nan," .. serverTime, score("Ann-Testrealm", 5, serverTime + 86400),
+        score("Ann-Testrealm", 5, serverTime - 40 * 86400) }) do
+        ns.ReceiveScores(text)
+    end
+    eq(ranks(), "Jumper-Testrealm=10")
+end)
+
+test("packed scores fit the limit and survive a round trip", function()
+    LoadAddon(nil)
+    local list = {}
+    for i = 1, 40 do
+        list[i] = { key = "Player" .. i .. "-Testrealm", coins = 1e15 + i, at = serverTime }
+    end
+    local messages = ns.PackScores(list, 255, true)
+    assert(#messages > 1, "split")
+    for i, text in ipairs(messages) do
+        assert(#text <= 255, "too long: " .. #text)
+        eq(ns.ReceiveScores(text), i == 1, "only the first asks for a reply")
+    end
+    eq(#ns.GetRanking(), 40, "all received")
+end)
+
+test("login shares with the guild and only friends in this version of WoW", function()
+    LoadAddon({ version = 2, lifetimeCoins = 10 })
+    ns.ReceiveScores(score("Ann-Testrealm", 500))
+    friends = { friend(11), friend(22, 99), { gameAccountID = 33, isOnline = true, clientProgram = "App" } }
+    ns.scoreEvents.scripts.OnEvent(ns.scoreEvents, "PLAYER_ENTERING_WORLD")
+    eq(#sent, 0, "waits after login")
+    runTimers(2)
+    eq(#sent, 2, "messages"); eq(sent[1].to, 11); eq(sent[2].to, "GUILD")
+    for _, m in ipairs(sent) do
+        assert(m.text:find("Jumper-Testrealm,10,", 1, true), "own score")
+        assert(m.text:find("Ann-Testrealm,500,", 1, true), "passes others along")
+    end
+end)
+
+test("a friend's request gets one reply a minute, and none with sharing off", function()
+    LoadAddon({ version = 2, lifetimeCoins = 10 })
+    local function ask() ns.scoreEvents.scripts.OnEvent(ns.scoreEvents, "BN_CHAT_MSG_ADDON", "JumpCoins", "1?", "WHISPER", 11) end
+    clock = 50000; ask(); ask(); runTimers(5)
+    eq(#sent, 1, "one reply"); eq(sent[1].to, 11)
+    SlashCmdList.JUMPCOINS("share")
+    clock = 50100; ask(); ns.SyncScores(); runTimers(5)
+    eq(#sent, 1, "nothing sent while off")
+end)
+
+test("nothing is sent or read while the client restricts addon messages", function()
+    LoadAddon({ version = 2, lifetimeCoins = 10 })
+    local open = C_ChatInfo.InChatMessagingLockdown
+    C_ChatInfo.InChatMessagingLockdown = function() return true end
+    issecretvalue = function() return true end
+    ns.SyncScores(); runTimers(5)
+    ns.scoreEvents.scripts.OnEvent(ns.scoreEvents, "CHAT_MSG_ADDON", "JumpCoins", score("Ann-Testrealm", 5), "GUILD", "Ann")
+    C_ChatInfo.InChatMessagingLockdown, issecretvalue = open, nil
+    eq(#sent, 0, "sent"); eq(ranks(), "Jumper-Testrealm=10")
+end)
+
+test("debug commands unrank a character until it resets", function()
+    LoadAddon({ version = 2, lifetimeCoins = 10 })
+    SlashCmdList.JUMPCOINS("debug lifetime 1e9")
+    eq(ranks(), "", "unranked")
+    ns.SyncScores(); runTimers(3)
+    assert(sent[1].text:find("Jumper-Testrealm,0,", 1, true), "tells others to drop the score")
+    LoadAddon(JumpCoinsDB, JumpCoinsScoresDB)
+    eq(ns.IsUnranked(), true, "survives a reload")
+    ns.ResetProgress()
+    ns.db.lifetimeCoins = 3
+    eq(ranks(), "Jumper-Testrealm=3", "ranked again")
+end)
+
+test("leaderboard window lists players and your rank", function()
+    LoadAddon({ version = 2, lifetimeCoins = 10 })
+    SlashCmdList.JUMPCOINS("top")
+    local board = JumpCoinsLeaderboard
+    assert(board.rows[1].name.text:find("1. Jumper|r", 1, true), "realm hidden on your own realm")
+    ns.ReceiveScores(score("Ann-Other", 5000))
+    assert(board.rows[1].name.text:find("1. Ann-Other", 1, true), "updates while open")
+    eq(board.rows[1].coins.text, "|cffffd100" .. ns.FormatNumber(5000) .. "|r")
+    eq(board.status.text, "You're #2 of 2.")
+    SlashCmdList.JUMPCOINS("debug scores")
+    assert(board.status.text:find("You're #14", 1, true), board.status.text)
 end)
 
 io.write(string.format("%d passed, %d failed\n", passed, failed))

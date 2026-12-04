@@ -20,6 +20,10 @@ CI and Claude can't run WoW, so a person checks pull requests in game. This take
 | `/jc debug jump 50` | Simulate 50 chained jumps ending now |
 | `/jc debug crit` | Simulate one guaranteed crit |
 | `/jc debug status` | Print coins and upgrade levels |
+| `/jc debug scores` | Add sample rivals to the leaderboard until `/reload` |
+| `/jc debug sync` | Share scores with friends and guild now |
+
+Commands that change progress take the character off the leaderboard until you reset it.
 
 ## Core checklist (every PR that touches addon code)
 
@@ -39,6 +43,8 @@ CI and Claude can't run WoW, so a person checks pull requests in game. This take
 - [ ] `/jc debug level heavylanding 3`, then `/jc debug crit`: the crit pays 16× (shown in the coin window tooltip as "Crit payout").
 - [ ] `/jc debug level comboCashout 4`, then `/jc debug jump 25` and wait: the banner adds "+N cashout!" and coins go up by that amount.
 - [ ] The shop's **Reset progress** button opens a confirmation. Cancel (or Escape) changes nothing. Reset sets coins, upgrades and stats to zero, and the shop and coin window update straight away.
+- [ ] `/jc top` opens the leaderboard with your character on it. `/jc debug scores` fills it with rivals, and your rank shows at the bottom.
+- [ ] With a Battle.net friend or guildmate who also has the addon: within a minute of `/jc debug sync`, each of you shows on the other's leaderboard. With sharing off, new scores stop arriving on the other side.
 
 ## Save format changes
 

@@ -32,11 +32,21 @@ Use the folder for your game flavor (`_forever_`, `_retail_`, `_classic_era_`, a
 
 Locked upgrades show greyed out in the shop with their unlock goal, and a chat message announces each unlock.
 
+### Leaderboard
+
+Open it from the shop or with `/jc top`. It ranks players by the coins they've earned in total, so spending coins doesn't lower your rank.
+
+The addon shares your characters' names and scores with online Battle.net friends on the same version of WoW, and with your guild. Their addons pass scores on to their own friends and guilds. Turn this off with the window's **Sharing** button or `/jc share`.
+
+Scores are easy to fake, so treat it as a friendly comparison. `/jc debug` commands that change progress take a character off the board until you reset it.
+
 ### Commands
 
 - `/jc` or `/jc toggle` shows or hides the window.
 - `/jc show` and `/jc hide` show or hide it directly.
 - `/jc shop` opens the shop.
+- `/jc top` opens the leaderboard.
+- `/jc share` turns score sharing on or off.
 - `/jc lock` locks or unlocks dragging.
 - `/jc count` prints your totals in chat.
 - `/jc resetpos` moves the window back to its starting spot.
@@ -56,15 +66,17 @@ Files in `JumpCoins/` load in the order listed in `JumpCoins.toc`:
 - `Format.lua`: big-number and percent formatting.
 - `Upgrades.lua`: upgrade definitions, costs and buying. Add new upgrades here.
 - `Jump.lua`: jump detection, combos, crits and payouts.
+- `Scores.lua`: leaderboard scores and sharing them with friends and guild.
 - `UI.lua`: coin display, combo counter and crit popup.
 - `Announce.lua`: banner when a combo of 20+ is dropped.
 - `Shop.lua`: shop window.
+- `Leaderboard.lua`: leaderboard window.
 - `Debug.lua`: `/jc debug` commands for testing in game (see TESTING.md).
 - `Slash.lua`: `/jc` commands.
 
 `tests/run.lua` runs the addon offline with a stubbed WoW API, and `tools/sim.lua` simulates a player to check balance (see below).
 
-Progress is saved per character in `JumpCoinsDB`. When the save format changes, bump `ns.SAVE_VERSION` in `Core.lua` and add a migration.
+Progress is saved per character in `JumpCoinsDB`. Leaderboard scores are saved account-wide in `JumpCoinsScoresDB`. When the save format changes, bump `ns.SAVE_VERSION` in `Core.lua` and add a migration.
 
 ## Tests and lint
 

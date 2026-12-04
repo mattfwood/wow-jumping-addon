@@ -12,6 +12,7 @@ files["JumpCoins/"] = {
     -- Globals the addon defines or writes.
     globals = {
         "JumpCoinsDB",
+        "JumpCoinsScoresDB",
         "SLASH_JUMPCOINS1",
         "SLASH_JUMPCOINS2",
         "SlashCmdList",
@@ -20,13 +21,21 @@ files["JumpCoins/"] = {
     -- WoW API the addon reads. Add new API functions here when you use them.
     read_globals = {
         "BackdropTemplateMixin",
+        "BNGetNumFriends",
+        "C_BattleNet",
+        "C_ChatInfo",
+        "C_Timer",
         "CreateFrame",
         "GameTooltip",
         "GameTooltip_Hide",
+        "GetNormalizedRealmName",
+        "GetServerTime",
         "GetTime",
         "hooksecurefunc",
         "IsFalling",
         "IsFlying",
+        "IsInGuild",
+        "issecretvalue",
         "IsSwimming",
         "PlaySound",
         "SOUNDKIT",
@@ -36,7 +45,9 @@ files["JumpCoins/"] = {
         "strtrim",
         "UIParent",
         "UISpecialFrames",
+        "UnitName",
         "UnitOnTaxi",
+        "WOW_PROJECT_ID",
     },
 }
 

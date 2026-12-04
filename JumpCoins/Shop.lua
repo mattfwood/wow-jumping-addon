@@ -164,6 +164,12 @@ local function CreateShop()
     end)
     f.reset:SetScript("OnLeave", GameTooltip_Hide)
 
+    f.leaderboard = CreateFrame("Button", nil, f, "UIPanelButtonTemplate")
+    f.leaderboard:SetSize(110, 22)
+    f.leaderboard:SetPoint("BOTTOMRIGHT", -12, 10)
+    f.leaderboard:SetText("Leaderboard")
+    f.leaderboard:SetScript("OnClick", function() ns.ToggleLeaderboard() end)
+
     f:SetScript("OnShow", Refresh)
     f:Hide()
 
