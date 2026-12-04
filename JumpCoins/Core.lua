@@ -90,6 +90,7 @@ function ns.ResetProgress()
     db.coins, db.lifetimeCoins, db.totalJumps = 0, 0, 0
     db.upgrades = {}
     db.stats = { bestCombo = 0, crits = 0 }
+    ns.Fire("PROGRESS_RESET")
     ns.Fire("COINS_CHANGED")
     ns.Fire("UPGRADE_BOUGHT")
 end

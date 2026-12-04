@@ -41,6 +41,7 @@ Also shipped in Phase 1:
 - **Reset progress** button in the shop, behind a confirmation.
 - **Dev tools:** `/jc debug` commands, TESTING.md, the balance simulator (`tools/sim.lua`) and the pacing targets above.
 - **Shop expansion (#14):** Momentum, Heavy Landing and Combo Cashout, unlocked by lifetime coins (5K, 10K, 50K). Momentum and Combo Cashout reward long combos; Heavy Landing pairs with Lucky Landing.
+- **Leaderboard (#22):** ranks players by lifetime coins, shared through Battle.net friends and the guild.
 
 ## Phase 2: Jumping around the world
 

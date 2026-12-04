@@ -4,14 +4,17 @@
 ## Author: mwood
 ## Version: @project-version@
 ## X-Curse-Project-ID: 1851662
+## SavedVariables: JumpCoinsScoresDB
 ## SavedVariablesPerCharacter: JumpCoinsDB
 
 Core.lua
 Format.lua
 Upgrades.lua
 Jump.lua
+Scores.lua
 UI.lua
 Announce.lua
 Shop.lua
+Leaderboard.lua
 Debug.lua
 Slash.lua
