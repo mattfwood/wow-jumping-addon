@@ -3,6 +3,7 @@
 ## Notes: Earn a coin every time you jump, then spend coins on upgrades.
 ## Author: mwood
 ## Version: @project-version@
+## X-Curse-Project-ID: 1851662
 ## SavedVariablesPerCharacter: JumpCoinsDB
 
 Core.lua
