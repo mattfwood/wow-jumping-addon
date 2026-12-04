@@ -15,6 +15,7 @@ CI and Claude can't run WoW, so a person checks pull requests in game. This take
 | --- | --- |
 | `/jc debug coins 1e6` | Set coins |
 | `/jc debug add 500` | Add coins |
+| `/jc debug lifetime 50000` | Set lifetime coins, which unlocks upgrades |
 | `/jc debug level rhythm 10` | Set an upgrade's level (id or name) |
 | `/jc debug jump 50` | Simulate 50 chained jumps ending now |
 | `/jc debug crit` | Simulate one guaranteed crit |
@@ -33,6 +34,10 @@ CI and Claude can't run WoW, so a person checks pull requests in game. This take
 - [ ] Big numbers format correctly (`/jc debug coins 123456789` shows 123M).
 - [ ] `/reload`, and coins, upgrades and window position are kept.
 - [ ] Escape closes the shop.
+- [ ] New player: Momentum, Heavy Landing and Combo Cashout show greyed out as "Locked" with their goal. `/jc debug lifetime 50000` unlocks all three, with a chat message for each, and they become buyable.
+- [ ] `/jc debug level momentum 5`, `/jc debug level rhythm 5`, then `/jc debug jump 25`: the combo counter bonus keeps growing past 10 stacks.
+- [ ] `/jc debug level heavylanding 3`, then `/jc debug crit`: the crit pays 16× (shown in the coin window tooltip as "Crit payout").
+- [ ] `/jc debug level comboCashout 4`, then `/jc debug jump 25` and wait: the banner adds "+N cashout!" and coins go up by that amount.
 - [ ] The shop's **Reset progress** button opens a confirmation. Cancel (or Escape) changes nothing. Reset sets coins, upgrades and stats to zero, and the shop and coin window update straight away.
 
 ## Save format changes

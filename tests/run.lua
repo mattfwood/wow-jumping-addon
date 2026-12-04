@@ -658,5 +658,117 @@ test("shop reset button asks first, then resets everything", function()
     shop.reset.scripts.OnEnter(shop.reset) -- tooltip shouldn't error
 end)
 
+-- Shop expansion (#14): unlocks, Momentum, Heavy Landing, Combo Cashout.
+
+test("locked upgrades can't be bought until their lifetime goal", function()
+    LoadAddon(nil)
+    local goal = def("momentum").unlockAt
+    ns.db.coins = 1e12
+    eq(ns.IsUnlocked("momentum"), false, "locked at start")
+    eq(ns.CanBuy("momentum"), false, "can't buy while locked")
+    eq(ns.Buy("momentum"), false, "buy refused")
+    ns.db.lifetimeCoins = goal - 1
+    eq(ns.IsUnlocked("momentum"), false, "still locked one short")
+    ns.db.lifetimeCoins = goal
+    eq(ns.IsUnlocked("momentum"), true, "unlocked at goal")
+    eq(ns.CanBuy("momentum"), true, "buyable once unlocked")
+    eq(ns.IsUnlocked("springBoots"), true, "base upgrades never locked")
+end)
+
+test("owned upgrades stay unlocked even below the goal", function()
+    LoadAddon({ version = 2, lifetimeCoins = 0, upgrades = { momentum = 1 } })
+    eq(ns.IsUnlocked("momentum"), true, "owned means unlocked")
+end)
+
+test("unlocking announces once, not at load", function()
+    LoadAddon({ version = 2, lifetimeCoins = def("momentum").unlockAt })
+    local unlocks = {}
+    ns.On("UPGRADE_UNLOCKED", function(id) table.insert(unlocks, id) end)
+    ns.Fire("COINS_CHANGED")
+    eq(#unlocks, 0, "already unlocked at load: no announcement")
+
+    SlashCmdList.JUMPCOINS("debug lifetime " .. def("heavyLanding").unlockAt)
+    eq(#unlocks, 1, "one unlock")
+    eq(unlocks[1], "heavyLanding", "heavy landing unlocked")
+    assert(printed[#printed - 1]:find("New upgrade unlocked") or printed[#printed]:find("New upgrade unlocked"),
+        "chat message printed")
+    ns.Fire("COINS_CHANGED")
+    eq(#unlocks, 1, "not announced twice")
+end)
+
+test("Momentum raises the combo stack cap", function()
+    LoadAddon({ version = 2, upgrades = { rhythm = 1 } })
+    local perStack = def("rhythm").effect(1)
+    near(ns.CalculateJump(50, false), 1 + ns.COMBO_MAX_STACKS * perStack, "base cap")
+    ns.db.upgrades.momentum = 2
+    local cap = ns.COMBO_MAX_STACKS + def("momentum").effect(2)
+    eq(ns.GetMaxStacks(), cap, "raised cap")
+    near(ns.CalculateJump(50, false), 1 + cap * perStack, "pays the raised cap")
+    near(ns.CalculateJump(5, false), 1 + 4 * perStack, "short combos unchanged")
+end)
+
+test("Heavy Landing raises the crit payout", function()
+    LoadAddon({ version = 2, upgrades = { luckyLanding = 5, heavyLanding = 3 } })
+    local mult = ns.CRIT_MULTIPLIER + def("heavyLanding").effect(3)
+    eq(ns.GetCritMultiplier(), mult, "crit multiplier")
+    jump(30000, -1) -- guaranteed crit
+    eq(ns.db.coins, mult, "crit pays the raised multiplier")
+end)
+
+test("Combo Cashout pays a share of long combos when they end", function()
+    LoadAddon({ version = 2, upgrades = { rhythm = 1, comboCashout = 2 } })
+    local share = def("comboCashout").effect(2)
+    local ends = captureComboEnds()
+
+    local last = chain(31000, ns.CASHOUT_MIN_COMBO - 1)  -- just short
+    ns.CheckComboEnded(last + 5)
+    eq(ends[1].combo, ns.CASHOUT_MIN_COMBO - 1, "short combo ended")
+    local before = ns.db.coins
+
+    last = chain(31100, ns.CASHOUT_MIN_COMBO + 5)
+    local afterJumps = ns.db.coins
+    local lifetimeBefore = ns.db.lifetimeCoins
+    ns.CheckComboEnded(last + 5)
+    local chainCoins = ends[2].coins
+    near(ns.db.coins - afterJumps, chainCoins * share, "cashout paid into coins")
+    near(ns.db.lifetimeCoins - lifetimeBefore, chainCoins * share, "counts toward lifetime")
+    assert(before < afterJumps, "sanity: chain earned coins")
+end)
+
+test("Combo Cashout is reported to the banner and with no level pays nothing", function()
+    LoadAddon({ version = 2, upgrades = { rhythm = 1 } })
+    local cashouts = {}
+    ns.On("COMBO_ENDED", function(_, _, _, cashout) table.insert(cashouts, cashout) end)
+    local last = chain(32000, 25)
+    ns.CheckComboEnded(last + 5)
+    eq(cashouts[1], 0, "no cashout without the upgrade")
+    assert(not JumpCoinsAnnounce.subtitle.text:find("cashout"), "banner has no cashout")
+
+    ns.db.upgrades.comboCashout = 1
+    last = chain(32100, 25)
+    ns.CheckComboEnded(last + 5)
+    assert(cashouts[2] > 0, "cashout paid")
+    assert(JumpCoinsAnnounce.subtitle.text:find("cashout!"), "banner shows cashout: "
+        .. tostring(JumpCoinsAnnounce.subtitle.text))
+end)
+
+test("shop shows locked upgrades greyed out with their goal", function()
+    LoadAddon(nil)
+    ns.db.coins = 1e12
+    ns.ToggleShop(true)
+    local row
+    for _, r in ipairs(JumpCoinsShop.rows) do
+        if r.def.id == "momentum" then row = r end
+    end
+    assert(row, "momentum row exists")
+    eq(row.buy.text, "Locked", "locked button")
+    eq(row.buy.enabled, false, "can't click")
+    assert(row.effect.text:find(ns.FormatNumber(def("momentum").unlockAt), 1, true), "shows goal")
+
+    SlashCmdList.JUMPCOINS("debug lifetime " .. def("momentum").unlockAt)
+    eq(row.buy.text, ns.FormatNumber(ns.GetCost("momentum")), "shows price once unlocked")
+    eq(row.buy.enabled, true, "buyable")
+end)
+
 io.write(string.format("%d passed, %d failed\n", passed, failed))
 os.exit(failed == 0 and 0 or 1)

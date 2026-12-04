@@ -23,6 +23,7 @@ local TARGETS = {
         { from = 0,  to = 10,  minGap = 20,  maxGap = 90 },   -- seconds between buys
         { from = 10, to = 30,  minGap = 45,  maxGap = 180 },
         { from = 30, to = 60,  minGap = 90,  maxGap = 360 },
+        { from = 60, to = 120, minGap = 120, maxGap = 600 },
     },
 }
 
@@ -35,8 +36,8 @@ CreateFrame = function() return stubFrame end
 hooksecurefunc = function() end
 GetTime = function() return 0 end
 
-local ns = { db = { upgrades = {} } }
-for _, file in ipairs({ "Format.lua", "Upgrades.lua", "Jump.lua" }) do
+local ns = { db = { upgrades = {}, coins = 0, lifetimeCoins = 0 } }
+for _, file in ipairs({ "Core.lua", "Format.lua", "Upgrades.lua", "Jump.lua" }) do
     assert(loadfile("JumpCoins/" .. file))("JumpCoins", ns)
 end
 
@@ -46,7 +47,8 @@ end
 
 local levels = ns.db.upgrades
 
--- Average coins per jump across one combo of CHAIN jumps, crits as EV.
+-- Average coins per jump across one combo of CHAIN jumps, crits as EV, plus
+-- any Combo Cashout paid when the combo ends, spread across its jumps.
 local function coinsPerJump()
     local crit = ns.GetEffect("luckyLanding")
     local total = 0
@@ -54,6 +56,7 @@ local function coinsPerJump()
         total = total + ns.CalculateJump(combo, false) * (1 - crit)
                       + ns.CalculateJump(combo, true) * crit
     end
+    total = total + ns.CalculateCashout(CHAIN, total)
     return total / CHAIN
 end
 
@@ -61,7 +64,7 @@ local function bestBuy()
     local best, bestScore
     local now = coinsPerJump()
     for _, def in ipairs(ns.UPGRADES) do
-        if not ns.IsMaxed(def.id) then
+        if ns.IsUnlocked(def.id) and not ns.IsMaxed(def.id) then
             levels[def.id] = ns.GetLevel(def.id) + 1
             local gain = coinsPerJump() - now
             levels[def.id] = levels[def.id] - 1
@@ -76,18 +79,26 @@ end
 
 local coins, t = 0, 0
 local buyTimes = {}
+local unlockTimes = {}
+local firstBuyTimes = {}
 local snapshots = {}
 local nextSnap = { 1, 5, 10, 20, 30, 45, 60, 90, 120, 180, 240 }
 local snapIndex = 1
 
 while t < MINUTES * 60 do
     t = t + INTERVAL
-    coins = coins + coinsPerJump()
+    local earned = coinsPerJump()
+    coins = coins + earned
+    ns.db.lifetimeCoins = ns.db.lifetimeCoins + earned
+    for _, def in ipairs(ns.UPGRADES) do
+        if not unlockTimes[def.id] and ns.IsUnlocked(def.id) then unlockTimes[def.id] = t end
+    end
     while true do
         local id = bestBuy()
         if not id or coins < ns.GetCost(id) then break end
         coins = coins - ns.GetCost(id)
         levels[id] = ns.GetLevel(id) + 1
+        firstBuyTimes[id] = firstBuyTimes[id] or t
         table.insert(buyTimes, t)
     end
     while nextSnap[snapIndex] and t >= nextSnap[snapIndex] * 60 do
@@ -132,6 +143,18 @@ for _, row in ipairs(snapshots) do
     local line = string.format("%6d  %10s  %5d", row.minute, ns.FormatNumber(row.perJump), row.buys)
     for _, def in ipairs(ns.UPGRADES) do line = line .. string.format("  %13d", row[def.id]) end
     print(line .. string.format("  %6.0fs", row.nextIn))
+end
+
+print("")
+local function mmss(sec)
+    if not sec then return "never" end
+    return string.format("%dm%02ds", math.floor(sec / 60), math.floor(sec % 60))
+end
+for _, def in ipairs(ns.UPGRADES) do
+    if def.unlockAt then
+        print(string.format("%-14s unlocks %-8s first bought %s", def.name,
+            mmss(unlockTimes[def.id]), mmss(firstBuyTimes[def.id])))
+    end
 end
 
 print("")

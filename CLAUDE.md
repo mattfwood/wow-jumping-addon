@@ -29,7 +29,7 @@ Files in `JumpCoins/` load in TOC order and share state through the addon namesp
 
 - `Core.lua`: event bus (`ns.On`, `ns.Fire`), saved variables, save migrations, `ns.Print`.
 - `Format.lua`: `ns.FormatNumber`, `ns.FormatPercent`. Always use these for numbers shown to players.
-- `Upgrades.lua`: upgrade definitions in `ns.UPGRADES`, costs, buying. New upgrades go here.
+- `Upgrades.lua`: upgrade definitions in `ns.UPGRADES`, costs, buying, and unlocks (`unlockAt`, lifetime coins). New upgrades go here.
 - `Jump.lua`: jump detection, combos, crits, payouts. Keep payout math in pure functions (like `ns.CalculateJump`) so it's testable.
 - `UI.lua`: coin display, combo counter, crit popup.
 - `Announce.lua`: big on-screen banner when a combo of 20+ is dropped (listens for `COMBO_ENDED`).
@@ -37,7 +37,7 @@ Files in `JumpCoins/` load in TOC order and share state through the addon namesp
 - `Debug.lua`: `/jc debug` commands for in-game testing. When a feature adds state worth poking at (a new boost, a zone list), add a debug command for it.
 - `Slash.lua`: `/jc` commands.
 
-Modules don't call each other's UI directly. Gameplay code fires events (`COINS_CHANGED`, `UPGRADE_BOUGHT`, `JUMP`, `COMBO_ENDED`) and UI code listens. When adding a file, add it to `JumpCoins.toc` in the right load order.
+Modules don't call each other's UI directly. Gameplay code fires events (`COINS_CHANGED`, `UPGRADE_BOUGHT`, `UPGRADE_UNLOCKED`, `JUMP`, `COMBO_ENDED`) and UI code listens. When adding a file, add it to `JumpCoins.toc` in the right load order.
 
 Outside the addon folder: `tests/run.lua` (offline tests with a stubbed WoW API) and `tools/sim.lua` (balance simulator). Neither ships with the addon.
 
