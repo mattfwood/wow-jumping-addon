@@ -8,6 +8,7 @@ local SIM_JUMP_SPACING = 0.5 -- seconds between simulated jumps (keeps a combo)
 local HELP = {
     "/jc debug coins <n>  - set coins (accepts 1e6)",
     "/jc debug add <n>  - add coins",
+    "/jc debug lifetime <n>  - set lifetime coins (unlocks upgrades)",
     "/jc debug level <upgrade> <n>  - set an upgrade's level",
     "/jc debug jump [n]  - simulate n chained jumps (default 1)",
     "/jc debug crit  - simulate one guaranteed crit jump",
@@ -69,6 +70,14 @@ function COMMANDS.add(arg)
     if not n then return DebugPrint("Usage: /jc debug add <n>") end
     SetCoins(ns.db.coins + n)
     DebugPrint("Coins now " .. ns.FormatNumber(ns.db.coins) .. ".")
+end
+
+function COMMANDS.lifetime(arg)
+    local n = tonumber(arg)
+    if not n then return DebugPrint("Usage: /jc debug lifetime <n>") end
+    ns.db.lifetimeCoins = math.max(0, n)
+    ns.Fire("COINS_CHANGED") -- also re-checks unlocks
+    DebugPrint("Lifetime coins set to " .. ns.FormatNumber(ns.db.lifetimeCoins) .. ".")
 end
 
 function COMMANDS.level(arg)

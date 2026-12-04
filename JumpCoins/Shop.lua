@@ -27,8 +27,27 @@ StaticPopupDialogs[RESET_POPUP] = {
 
 local shop
 
+-- A locked upgrade shows greyed out with its unlock goal, so players know
+-- what's coming.
+local function RefreshLockedRow(row)
+    local def = row.def
+    row.icon:SetDesaturated(true)
+    row.name:SetText("|cff808080" .. def.name .. "|r")
+    row.level:SetText("|cff808080Locked|r")
+    local toGo = def.unlockAt - ns.db.lifetimeCoins
+    row.effect:SetText(string.format("|cff808080Unlocks after earning %s coins in total (%s to go)|r",
+        ns.FormatNumber(def.unlockAt), ns.FormatNumber(math.max(1, toGo))))
+    row.buy:SetText("Locked")
+    row.buy:Disable()
+end
+
 local function RefreshRow(row)
     local def = row.def
+    if not ns.IsUnlocked(def.id) then
+        return RefreshLockedRow(row)
+    end
+    row.icon:SetDesaturated(false)
+
     local level = ns.GetLevel(def.id)
     local maxed = ns.IsMaxed(def.id)
 
@@ -161,3 +180,11 @@ end
 
 ns.On("COINS_CHANGED", Refresh)
 ns.On("UPGRADE_BOUGHT", Refresh)
+ns.On("UPGRADE_UNLOCKED", function(id)
+    local def = ns.UPGRADES_BY_ID[id]
+    ns.Print(string.format("New upgrade unlocked: |cffffd100%s|r. Click your coins to open the shop.", def.name))
+    if SOUNDKIT and SOUNDKIT.UI_EPICLOOT_TOAST then
+        PlaySound(SOUNDKIT.UI_EPICLOOT_TOAST)
+    end
+    Refresh()
+end)

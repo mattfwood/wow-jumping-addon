@@ -26,6 +26,11 @@ Use the folder for your game flavor (`_forever_`, `_retail_`, `_classic_era_`, a
 | Spring Boots | +1 coin per jump | 20 | ×1.33 |
 | Rhythm | +1% per combo stack. Jumping again within 1.5s of landing builds a combo, up to 10 stacks. | 100 | ×1.45 |
 | Lucky Landing | +1% chance for a jump to pay 10× (max level 20) | 300 | ×1.7 |
+| Momentum | +2 max combo stacks (max level 10). Unlocks after earning 5K coins in total. | 2K | ×1.6 |
+| Heavy Landing | +2× crit payout (max level 20). Unlocks after earning 10K coins in total. | 10K | ×1.8 |
+| Combo Cashout | When a combo of 20+ ends, +5% of the coins it earned as a bonus (max level 20). Unlocks after earning 50K coins in total. | 40K | ×1.9 |
+
+Locked upgrades show greyed out in the shop with their unlock goal, and a chat message announces each unlock.
 
 ### Commands
 
